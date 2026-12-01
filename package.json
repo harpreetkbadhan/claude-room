@@ -42,7 +42,7 @@
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint .",
+    "lint": "node scripts/lint-tracked.mjs",
     "format": "prettier --write .",
     "e2e": "playwright test",
     "prepublishOnly": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
