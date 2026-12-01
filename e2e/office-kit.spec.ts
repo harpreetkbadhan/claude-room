@@ -15,6 +15,26 @@ async function openOffice(page: Page, query: string) {
   );
 }
 
+test('compositing kit layers reuses the office background when loading and changing lighting', async ({
+  page,
+}) => {
+  await page.addInitScript(() => window.localStorage.setItem('claude-room.theme', 'morning'));
+  const backgrounds: string[] = [];
+  await page.route(/\/assets\/office-\w+\.png$/, (route) => {
+    backgrounds.push(new URL(route.request().url()).pathname);
+    return route.continue();
+  });
+  const holidayLayer = (theme: string) =>
+    page.waitForResponse(new RegExp(`/assets/kit/holidays/${theme}/.*valentines.*\\.png$`));
+
+  await Promise.all([holidayLayer('morning'), openOffice(page, '&holiday=valentines')]);
+  expect(backgrounds).toEqual(['/assets/office-morning.png']);
+
+  await page.locator('#settings-toggle').click();
+  await Promise.all([holidayLayer('evening'), page.locator('[data-theme="evening"]').click()]);
+  expect(backgrounds).toEqual(['/assets/office-morning.png', '/assets/office-evening.png']);
+});
+
 // The ?demo office runs in the page, so this spec never touches the shared e2e server.
 test('office settings change the wall and the season, and are remembered', async ({ page }) => {
   await openOffice(page, '&holiday=valentines');

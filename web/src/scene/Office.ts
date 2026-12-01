@@ -111,20 +111,19 @@ export class Office extends Container {
     if (layers.length === 0) return this.show(base, null);
     this.forgetOtherThemes(theme);
     const [images, bounds] = await Promise.all([
-      Promise.all([`office-${theme}.png`, ...layers].map((f) => this.image(f))),
+      Promise.all(layers.map((f) => this.image(f))),
       this.layerBounds(),
     ]);
     if (seq !== this.composeSeq) return;
-    const [bg, ...rest] = images;
-    if (!bg) return this.show(base, null);
     const canvas = document.createElement('canvas');
-    canvas.width = bg.naturalWidth;
-    canvas.height = bg.naturalHeight;
+    canvas.width = base.source.pixelWidth;
+    canvas.height = base.source.pixelHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) return this.show(base, null);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(bg, 0, 0);
-    rest.forEach((img, i) => {
+    // Pixi's PNG loader already decoded this background as an ImageBitmap or HTMLImageElement.
+    ctx.drawImage(base.source.resource as ImageBitmap | HTMLImageElement, 0, 0);
+    images.forEach((img, i) => {
       if (!img) return;
       // Most layers are a small item on a transparent 1080×810 canvas: draw just its box.
       const b = bounds[layers[i] ?? ''];
@@ -177,7 +176,7 @@ export class Office extends Container {
   /** Decoded images are big (about 3.5 MB each): keep only the current time of day's. */
   private forgetOtherThemes(theme: Theme): void {
     for (const file of this.images.keys())
-      if (!file.includes(`/${theme}/`) && file !== `office-${theme}.png`) this.images.delete(file);
+      if (!file.includes(`/${theme}/`)) this.images.delete(file);
   }
 
   private layerBounds(): Promise<Readonly<Record<string, readonly number[]>>> {
